@@ -1,145 +1,145 @@
 # MiniWebApp
 
-MiniWebApp je prva ASP.NET Core Razor Pages aplikacija u ovom repozitorijumu. Služi kao mala, kompletna web aplikacija za registraciju i prijavu korisnika, sa PostgreSQL bazom i cookie autentifikacijom.
+MiniWebApp is the first ASP.NET Core Razor Pages application in this repository. It is a small, complete web app for user registration and sign-in, backed by PostgreSQL and cookie authentication.
 
-## Uloga projekta
+## Project role
 
-Projekat pokazuje kako se sklapa tipičan .NET web tok:
+The project shows how a typical .NET web flow is put together:
 
-1. Korisnik otvara stranice u pregledaču.
-2. Razor Pages obrađuju forme (registracija, login, logout).
-3. Entity Framework Core čuva i čita korisnike iz PostgreSQL baze.
-4. Cookie autentifikacija pamti prijavljenog korisnika i štiti Dashboard.
+1. The user opens pages in the browser.
+2. Razor Pages handle the forms (register, login, logout).
+3. Entity Framework Core reads and writes users in PostgreSQL.
+4. Cookie authentication remembers the signed-in user and protects the Dashboard.
 
-Ovo je učenje osnova: stranice, modeli, baza, hash lozinki i zaštićene rute. Aplikacija nije namenjena produkciji; nema uloga, reset lozinke, niti admin panela.
+This is a learning project covering pages, models, the database, password hashing, and protected routes. It is not meant for production: there are no roles, password reset, or admin panel.
 
-## Šta aplikacija radi
+## What the app does
 
-- **Početna stranica** (`/`) — javni uvod.
-- **Registracija** (`/Register`) — kreira nalog sa username-om, imenom, prezimenom i lozinkom.
-- **Prijava** (`/Login`) — proverava username i lozinku, pa postavlja cookie sesiju.
-- **Dashboard** (`/Dashboard`) — vidi se samo posle prijave; prikazuje username i puno ime.
-- **Odjava** (`/Logout`) — briše sesiju i vraća na početnu.
-- **Privacy** (`/Privacy`) — statička stranica iz šablona.
+- **Home** (`/`) — public landing page.
+- **Register** (`/Register`) — creates an account with username, first name, last name, and password.
+- **Login** (`/Login`) — checks username and password, then sets a cookie session.
+- **Dashboard** (`/Dashboard`) — visible only after sign-in; shows the username and full name.
+- **Logout** (`/Logout`) — clears the session and returns to the home page.
+- **Privacy** (`/Privacy`) — static page from the template.
 
-Lozinke se **ne čuvaju u čitljivom obliku**. `PasswordHasher` pravi PBKDF2-SHA256 hash sa nasumičnim salt-om (100.000 iteracija). U bazi stoji zapis oblika `salt;hash`.
+Passwords are **not stored in readable form**. `PasswordHasher` creates a PBKDF2-SHA256 hash with a random salt (100,000 iterations). The database stores a record in the form `salt;hash`.
 
-## Tehnologije
+## Technologies
 
-| Deo | Izbor |
+| Part | Choice |
 | --- | --- |
 | Runtime | .NET 10 |
 | UI | ASP.NET Core Razor Pages + Bootstrap |
 | ORM | Entity Framework Core |
-| Baza | PostgreSQL 16 (Docker) |
-| Auth | Cookie autentifikacija |
-| Tajne | User Secrets za connection string; `.env` za Docker |
+| Database | PostgreSQL 16 (Docker) |
+| Auth | Cookie authentication |
+| Secrets | User Secrets for the connection string; `.env` for Docker |
 
-## Struktura
+## Structure
 
 ```
 MiniWebApp/
-├── Pages/                 # Razor stranice i PageModel klase
+├── Pages/                 # Razor pages and PageModel classes
 │   ├── Index.cshtml
 │   ├── Register.cshtml
 │   ├── Login.cshtml
 │   ├── Logout.cshtml
 │   ├── Dashboard.cshtml   # [Authorize]
 │   └── Shared/_Layout.cshtml
-├── Models/User.cs         # entitet korisnika
-├── Data/AppDbContext.cs   # EF Core kontekst
+├── Models/User.cs         # user entity
+├── Data/AppDbContext.cs   # EF Core context
 ├── Services/PasswordHasher.cs
-├── Migrations/            # šema tabele Users
-├── Program.cs             # servisi, auth, pipeline
-├── docker-compose.yml     # PostgreSQL kontejner
-├── .env.example           # primer Docker promenljivih
+├── Migrations/            # Users table schema
+├── Program.cs             # services, auth, pipeline
+├── docker-compose.yml     # PostgreSQL container
+├── .env.example           # sample Docker variables
 └── MiniWebApp.csproj
 ```
 
-Tok podataka:
+Data flow:
 
 ```
-Pregledač → Razor Page → AppDbContext → PostgreSQL
+Browser → Razor Page → AppDbContext → PostgreSQL
                  ↓
-         Cookie (prijava / odjava)
+         Cookie (sign-in / sign-out)
 ```
 
-## Preduslovi
+## Prerequisites
 
 - [.NET 10 SDK](https://dotnet.microsoft.com/download)
-- [Docker Desktop](https://www.docker.com/products/docker-desktop/) (za PostgreSQL)
-- EF Core CLI (jednom): `dotnet tool install --global dotnet-ef`
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/) (for PostgreSQL)
+- EF Core CLI (once): `dotnet tool install --global dotnet-ef`
 
-## Pokretanje
+## Running the app
 
-### 1. Baza u Dockeru
+### 1. Database in Docker
 
-Kopiraj primer okruženja i postavi lozinku:
+Copy the sample environment file and set a password:
 
 ```powershell
 Copy-Item .env.example .env
 ```
 
-U `.env` zameni `POSTGRES_PASSWORD` svojom lozinkom. Zatim podigni bazu:
+In `.env`, replace `POSTGRES_PASSWORD` with your own password. Then start the database:
 
 ```powershell
 docker compose up -d
 ```
 
-PostgreSQL sluša na `localhost:5433` (port iz `.env`).
+PostgreSQL listens on `localhost:5433` (the port from `.env`).
 
 ### 2. Connection string
 
-Aplikacija čita `ConnectionStrings:DefaultConnection`. Lozinka mora da se poklopi sa `POSTGRES_PASSWORD` iz `.env`:
+The app reads `ConnectionStrings:DefaultConnection`. The password must match `POSTGRES_PASSWORD` in `.env`:
 
 ```powershell
-dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=localhost;Port=5433;Database=miniwebapp;Username=miniwebapp;Password=TVOJA_LOZINKA"
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=localhost;Port=5433;Database=miniwebapp;Username=miniwebapp;Password=YOUR_PASSWORD"
 ```
 
-### 3. Migracije
+### 3. Migrations
 
 ```powershell
 dotnet ef database update
 ```
 
-Ovo kreira tabelu `Users`.
+This creates the `Users` table.
 
-### 4. Aplikacija
+### 4. Application
 
 ```powershell
 dotnet run
 ```
 
-Otvori `https://localhost:7202` ili `http://localhost:5019`.
+Open `https://localhost:7202` or `http://localhost:5019`.
 
-## Kako se koristi
+## How to use it
 
-1. Otvori **Register**, napravi nalog (username 3–50 karaktera, lozinka najmanje 6).
-2. Otvori **Login** i prijavi se.
-3. **Dashboard** je dostupan. Bez prijave te aplikacija šalje na Login.
-4. **Logout** u navigaciji prekida sesiju.
+1. Open **Register** and create an account (username 3–50 characters, password at least 6).
+2. Open **Login** and sign in.
+3. **Dashboard** is available. Without sign-in, the app redirects you to Login.
+4. **Logout** in the navigation ends the session.
 
-Cookie sesija traje 8 sati i produžava se dok korisnik radi (`SlidingExpiration`).
+The cookie session lasts 8 hours and is extended while the user is active (`SlidingExpiration`).
 
-## Model korisnika
+## User model
 
-Tabela `Users`:
+`Users` table:
 
-| Kolona | Opis |
+| Column | Description |
 | --- | --- |
-| `Id` | primarni ključ |
-| `Username` | jedinstveno ime za prijavu (provera pri registraciji) |
-| `PasswordHash` | PBKDF2 hash, ne originalna lozinka |
-| `FirstName` | ime |
-| `LastName` | prezime |
-| `RegisteredAt` | vreme registracije (UTC) |
+| `Id` | primary key |
+| `Username` | unique sign-in name (checked at registration) |
+| `PasswordHash` | PBKDF2 hash, not the original password |
+| `FirstName` | first name |
+| `LastName` | last name |
+| `RegisteredAt` | registration time (UTC) |
 
-## Bezbednosne napomene za lokalni rad
+## Security notes for local work
 
-- `.env` i User Secrets ne idu u git.
-- Connection string ne stavljaj u `appsettings.json`.
-- Ovo je lokalni demo: HTTPS redirect i cookie auth su uključeni, ali nema rate limitinga, lockout-a posle pogrešnih lozinki, niti potvrde emaila.
+- Do not commit `.env` or User Secrets.
+- Do not put the connection string in `appsettings.json`.
+- This is a local demo: HTTPS redirect and cookie auth are enabled, but there is no rate limiting, lockout after failed passwords, or email confirmation.
 
 ## Status
 
-Učenje / prvi Razor projekat. Osnovni tok registracije, prijave i zaštićene stranice je implementiran.
+Learning / first Razor project. The basic flow of registration, sign-in, and a protected page is implemented.
